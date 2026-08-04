@@ -1209,7 +1209,7 @@ LZ4_FORCE_INLINE int LZ4HC_compress_hashChain (
 
 _Search2:
         DEBUGLOG(7, "_Search2 (currently found match of size %i)", m1.len);
-        if (ip+m1.len <= mflimit) {
+        if ((ip+m1.len <= mflimit) && (m1.len < 16)) {  /* ds4-opt: skip redundant wide searches for long matches */
             start2 = ip + m1.len - 2;
             m2 = LZ4HC_InsertAndGetWiderMatch(ctx,
                             start2, ip + 0, matchlimit, m1.len,
@@ -1254,7 +1254,7 @@ _Search3:
             }
         }
 
-        if (start2 + m2.len <= mflimit) {
+        if ((start2 + m2.len <= mflimit) && (m2.len < 16)) {  /* ds4-opt: skip redundant wide search for long matches */
             start3 = start2 + m2.len - 3;
             m3 = LZ4HC_InsertAndGetWiderMatch(ctx,
                             start3, start2, matchlimit, m2.len,
