@@ -698,6 +698,19 @@ unsigned LZ4_count(const BYTE* pIn, const BYTE* pMatch, const BYTE* pInLimit)
             return LZ4_NbCommonBytes(diff);
     }   }
 
+    /* 2x-unrolled steady loop: two independent 64-bit diffs issue in
+     * parallel and a single compare covers both, halving the scan's
+     * dependent-branch count on long runs of equal bytes. Returns the
+     * same count as the original scalar loop (byte-identical output).
+     * The scalar loop below remains as a fallback for the tail. */
+    while (likely(pIn < pInLimit-((STEPSIZE*2)-1))) {
+        reg_t const d0 = LZ4_read_ARCH(pMatch)          ^ LZ4_read_ARCH(pIn);
+        reg_t const d1 = LZ4_read_ARCH(pMatch+STEPSIZE) ^ LZ4_read_ARCH(pIn+STEPSIZE);
+        if (d0) { pIn += LZ4_NbCommonBytes(d0); return (unsigned)(pIn - pStart); }
+        if (d1) { pIn += STEPSIZE + LZ4_NbCommonBytes(d1); return (unsigned)(pIn - pStart); }
+        pIn += STEPSIZE*2; pMatch += STEPSIZE*2;
+    }
+
     while (likely(pIn < pInLimit-(STEPSIZE-1))) {
         reg_t const diff = LZ4_read_ARCH(pMatch) ^ LZ4_read_ARCH(pIn);
         if (!diff) { pIn+=STEPSIZE; pMatch+=STEPSIZE; continue; }
