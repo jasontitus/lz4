@@ -953,6 +953,7 @@ LZ4HC_InsertAndGetWiderMatch (
         int matchLength=0;
         nbAttempts--;
         assert(matchIndex < ipIndex);
+        if (longest >= (int)(iHighLimit - ip)) break;   /* cannot beat the current best match */
         if (favorDecSpeed && (ipIndex - matchIndex < 8)) {
             /* do nothing:
              * favorDecSpeed intentionally skips matches with offset < 8 */
