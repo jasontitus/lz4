@@ -599,6 +599,13 @@ static int LZ4MID_compress (
     /* main loop */
     while (ip <= mflimit) {
         const U32 ipIndex = (U32)(ip - prefixPtr) + prefixIdx;
+        /* Hoist the short-match lookup out of the fall-through block: the
+         * hash4 bucket load can now issue in parallel with the hash8 search
+         * and its LZ4_count(), hiding its latency from the no-match
+         * (incompressible-plane) critical path. Pure instruction scheduling:
+         * no position is probed differently, so output stays byte-identical. */
+        U32 const h4 = LZ4MID_hash4Ptr(ip);
+        U32 const pos4 = hash4Table[h4];
         /* search long match */
         {   U32 const h8 = LZ4MID_hash8Ptr(ip);
             U32 const pos8 = hash8Table[h8];
@@ -631,9 +638,7 @@ static int LZ4MID_compress (
                 }
         }   }
         /* search short match */
-        {   U32 const h4 = LZ4MID_hash4Ptr(ip);
-            U32 const pos4 = hash4Table[h4];
-            assert(h4 < LZ4MID_HASHTABLESIZE);
+        {   assert(h4 < LZ4MID_HASHTABLESIZE);
             assert(pos4 < ipIndex);
             LZ4MID_addPosition(hash4Table, h4, ipIndex);
             if (ipIndex - pos4 <= LZ4_DISTANCE_MAX) {
