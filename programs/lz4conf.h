@@ -1,7 +1,7 @@
 /*
   LZ4conf.h - compile-time parameters
   Copyright (c) Yann Collet. All rights reserved.
-  GPL v2 License
+  GPL-2.0-or-later License
 
   This program is free software; you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
@@ -56,16 +56,11 @@
 # define LZ4_NBWORKERS_DEFAULT 0
 #endif
 
-/* Maximum nb of compression threads selectable at runtime */
-#ifndef LZ4_NBWORKERS_MAX
-# define LZ4_NBWORKERS_MAX 200
-#endif
-
 /* Determines default lz4 block size when none provided.
- * Default value is 7, which represents 4 MB.
+ * Default value is 5, which represents 256 KB.
  * Can be overridden at runtime using -B# command */
 #ifndef LZ4_BLOCKSIZEID_DEFAULT
-# define LZ4_BLOCKSIZEID_DEFAULT 7
+# define LZ4_BLOCKSIZEID_DEFAULT 5
 #endif
 
 
