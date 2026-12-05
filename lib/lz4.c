@@ -2365,6 +2365,9 @@ LZ4_decompress_generic(
         const BYTE* match;
         size_t offset;
         size_t ml;   /* match length */
+#if LZ4_FAST_DEC_LOOP
+        unsigned nextToken;
+#endif
 
         /* incompleteInput : start of the current sequence, where decoding stops if it can't be completed */
         const BYTE* seqIp = NULL;
@@ -2407,6 +2410,7 @@ LZ4_decompress_generic(
          * It hands over to the safe loop either at a sequence start (break),
          * or once a match is fully decoded (goto safe_match_copy). */
         DEBUGLOG(6, "using fast decode loop");
+        nextToken = *ip;
         while (1) {
             unsigned token;
             size_t ll;   /* literal length */
@@ -2415,7 +2419,7 @@ LZ4_decompress_generic(
             assert(oend - op >= FASTLOOP_SAFE_DISTANCE);
             assert(ip < iend);
             seqIp = ip; seqOp = op;
-            token = *ip++;
+            token = nextToken; ip++;
             ll = token >> ML_BITS;
             DEBUGLOG(7, "blockPos%6u: litLength token = %u", (unsigned)(op-(BYTE*)dst), (unsigned)ll);
 
@@ -2482,6 +2486,10 @@ LZ4_decompress_generic(
                 DEBUGLOG(7, "moving to safe_match_copy (ml==%u)", (unsigned)ml);
                 goto safe_match_copy;
             }
+
+            /* The input guards leave the next token readable. Load it before
+             * copying the match to overlap input parsing with output stores. */
+            nextToken = *ip;
 
             /* match length from token only (<= 18), no overlap, within prefix : copy 18 bytes */
             if ( ((token & ML_MASK) != ML_MASK) && (offset >= 8)

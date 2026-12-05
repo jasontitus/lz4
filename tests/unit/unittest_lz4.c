@@ -1410,7 +1410,12 @@ TEST(decompress_incomplete_anyTruncation)
     ASSERT(cSize > 0);
     for (avail = 0; avail <= cSize; avail++) {
         int consumed = avail;
-        int const r = LZ4_decompress_incomplete(cBlock, decoded, &consumed, srcSize, NULL, 0);
+        int r;
+        /* Exact allocation makes reads beyond the declared fragment visible to ASan. */
+        char* const fragment = (char*)UT_malloc((size_t)(avail ? avail : 1));
+        memcpy(fragment, cBlock, (size_t)avail);
+        r = LZ4_decompress_incomplete(fragment, decoded, &consumed, srcSize, NULL, 0);
+        UT_release(fragment);
         ASSERT_MSG(r >= prevDecoded && consumed >= prevConsumed && consumed <= avail,
                    "%i bytes of input : %i bytes decoded from %i (before : %i from %i)",
                    avail, r, consumed, prevDecoded, prevConsumed);
